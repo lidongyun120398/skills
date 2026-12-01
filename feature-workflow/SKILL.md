@@ -11,7 +11,7 @@ disable-model-invocation: true
 - **触发**：仅在用户明确调用 `feature-workflow`（如 `$feature-workflow`、`/feature-workflow`）或要求使用本流程时启动；继续同一流程无需重复调用。
 - **边界**：先确定用户要求做到哪一步。只讨论或评审时保持只读；只定验收标准或只写 E2E 用例时停在对应阶段；用户明确要求“先确认再改”时保留确认点。
 - **单一依据与记录**：已确认的验收标准（AC）是业务行为的唯一依据，工单、审查、测试和验收均引用其中的 `spec_id` 与 `AC-01` 等编号（跨功能集中引用记为 `<spec_id>:AC-01`）。**不生成 `docs/specs/*.spec.md` 类独立 Spec 文档**；过程记录优先沿用项目既有工单/PR 或直接在回复中维护，仅在用户明确要求落盘记录时按 [交付记录模板](references/feature-record.md) 整理。涉及权限、数据写入规则、接口契约或跨模块依赖时展开设计，并在实现前由相关负责人确认受影响的约定。
-- **Midscene E2E 测试文件（`.spec.ts`）**：需要页面/端到端验证或纳入全局集中测试的功能，**明确生成或更新独立的 Midscene E2E 测试文件**（优先沿用项目 Playwright/Midscene E2E 目录，无约定时默认落盘到 `e2e/<spec_id>.spec.ts`），文件名前缀须与唯一英文 `spec_id`（kebab-case 或工单号）严格一致；新建前先检查目录避免重名覆盖。**编写或修改 `.spec.ts` 前必须先读取 Midscene 使用文档与项目 fixture 约定**，禁止凭记忆臆造 API。
+- **Midscene E2E 测试文件（`.spec.ts`）**：需要页面/端到端验证或纳入全局集中测试的功能，**明确生成或更新独立的真 Midscene AI E2E 测试文件**（优先沿用项目 Playwright/Midscene E2E 目录，无约定时默认落盘到 `e2e/<spec_id>.spec.ts`），文件名前缀须与唯一英文 `spec_id`（kebab-case 或工单号）严格一致；新建前先检查目录避免重名覆盖。用例必须**真实调用 Midscene AI API**（`aiTap`、`aiInput`、`aiAct`、`aiAssert`、`aiWaitFor`、`aiQuery`、`startObserving` 等）验证真实页面行为，不得仅加载 fixture/reporter 却写纯 Playwright 选择器或擅自 mock 核心业务 API；**编写或修改前必须先读 [Midscene AI E2E 规范](references/midscene-e2e.md)、Midscene 官方文档与项目配置/fixture**，禁止凭记忆臆造 API 或照抄仅接入框架外壳的旧用例。
 - **续跑**：接手时先核对当前阶段、已确认的 AC、关联的 `e2e/<spec_id>.spec.ts`、候选版本和已有证据，从第一个缺少有效产出或证据的阶段继续。
 
 ## 交付阶段
@@ -35,13 +35,14 @@ disable-model-invocation: true
 
 4. **实现与自查**
    - 按已确认 AC 实现；关键行为和可自动化缺陷回归按 `tdd` 执行。
-   - 涉及页面/端到端或全局集中测试的 AC，按下文 **Midscene E2E 测试（`.spec.ts`）** 要求**先读取 Midscene 使用文档与项目 fixture，再生成或更新 `<e2e_dir>/<spec_id>.spec.ts`**。
+   - 涉及页面/端到端或全局集中测试的 AC，按 [Midscene AI E2E 规范](references/midscene-e2e.md) 与下文 **Midscene E2E 测试（`.spec.ts`）** 要求，先核对 Midscene 文档与项目接入形态，再生成或更新 `<e2e_dir>/<spec_id>.spec.ts`，确保核心交互与断言调用 Midscene AI 方法并默认面向真实业务链路（不擅自用 `page.route` mock 核心业务 API）。
    - 在新增/更新的测试用例描述（含 Midscene `.spec.ts` 的 `test.describe` / `test` 标题）中统一标注 `[<spec_id>:AC-01]`（整组用例标注 `[<spec_id>]`），确保后续可按 `spec_id` 集中筛选执行。
    - 对照 checklist 做实现自查，逐项比对与已确认 AC 的差异，检查遗漏、额外行为和回归风险。
    - 只修实现错误回到本步；若改变已确认行为，先获确认更新 AC，再同步工单、测试（含 `.spec.ts`）和验收项。
 
 5. **正式验证**
-   - 先跑定向测试（含关联的 `<spec_id>.spec.ts` Midscene E2E 用例；若当前环境缺少模型配置或浏览器前置条件，记录缺口并标明补验人），再在候选交付版本上跑项目要求的完整质量检查；从 `README.md`、`tests/README.md`、`package.json` 或 CI 配置核对当前命令与覆盖范围，优先复用既有完整检查（如 `quality:ci`）。
+   - 先跑定向测试（含关联的 `<spec_id>.spec.ts` Midscene E2E 用例），再在候选交付版本上跑项目要求的完整质量检查；从 `README.md`、`tests/README.md`、`package.json` 或 CI 配置核对当前命令与覆盖范围，优先复用既有完整检查（如 `quality:ci`）。
+   - 核验 Midscene E2E **真实 AI 执行证据**：确认用例代码调用了 `ai*` 方法，且实际运行产生了 `midscene_run/report/` HTML 报告（含 AI 步骤与断言）或通过 `agent.metrics` / `DEBUG=midscene:ai:profile:stats` 证实存在模型调用；0 模型调用、纯 Playwright DOM 选择器或未经批准的业务 API mock 不得判定为 Midscene E2E 通过。若当前环境缺少模型配置或浏览器前置条件，记录缺口并标明补验人。
    - 需要真实浏览器、宿主微应用、后端联调或账号权限的场景，在对应环境实测；单测和启动冒烟只能证明其实际覆盖的行为。
    - 记录候选 commit 或受测工作区状态、验证环境和报告；定时 CI 仅在确认对应候选版本时有效。
 
@@ -60,8 +61,8 @@ disable-model-invocation: true
 ## 按 `spec_id` 集中测试（E2E 全局回归）
 
 - 用户指定一个或多个 `spec_id` 或发起全局 E2E 集中测试时，在项目 E2E 目录（默认 `e2e/`，支持 `**/<spec_id>.spec.ts` 与 `**/*.spec.ts` 检索）定位对应的 Midscene `.spec.ts` 文件。
-- 按文件路径（如 `npx playwright test e2e/<spec_id>.spec.ts`）或统一标题标记（如 `--grep "<spec_id>"` / `[<spec_id>:AC-01]`）批量执行 Midscene E2E 及相关自动化测试；缺少对应 `.spec.ts`、Midscene 文档/fixture/模型配置或运行环境时，按 `spec_id` 标明缺口。
-- 按 `spec_id` 汇总输出测试结果（通过/失败/阻塞/未验证及证据）。
+- 按文件路径（如 `npx playwright test e2e/<spec_id>.spec.ts`）或统一标题标记（如 `--grep "<spec_id>"` / `[<spec_id>:AC-01]`）批量执行 Midscene E2E 及相关自动化测试；同时核验是否真实触发 Midscene AI 调用与报告产物（区分「真 AI 执行通过」与「仅加载框架外壳/0 模型调用」），缺少对应 `.spec.ts`、Midscene 文档/fixture/模型配置或运行环境时按 `spec_id` 标明缺口。
+- 按 `spec_id` 汇总输出测试结果（通过/失败/阻塞/未验证及 `midscene_run/report/` 等证据）。
 
 ## 验收阻塞规则
 
@@ -81,11 +82,11 @@ disable-model-invocation: true
 - **需求澄清（`grilling` / `domain-modeling`）**：仅在未决业务问题实质改变范围或行为时使用 `grilling`；先用代码和文档解决事实问题，只问前沿未决项并附建议；UI 问题转 `impeccable shape` 并复用已确认答案。新业务术语或长期领域决策需沉淀时，在授权范围内用 `domain-modeling` 更新 `GLOSSARY.md` 或 ADR。
 - **UI 设计（`impeccable` `shape`）**：面向新增或变更界面的布局、交互与视觉设计，传入目标界面、已确认 AC、现有设计和待决项。`shape` 仅产出设计简报并停在确认，不写代码；后续修改 UI 前按 `impeccable` 要求读取 `craft-floor.md`。已确认方向和关键状态写入设计记录，涉及可观察行为的新决定回写 AC。
 - **开发与排障（`tdd` / `diagnosing-bugs`）**：用 `tdd` 复用阶段 2 已确认测试入口作为 pre-agreed seams，逐条 AC 垂直切片（先写失败测试 → 最小实现 → 复跑）；优先复用项目现有测试框架与约定，低影响改动不为走流程加测试，重构留到审查阶段。难稳定复现的问题先用 `diagnosing-bugs` 建立稳定失败反馈环并最小化复现，再修复并保留有效回归测试。
-- **Midscene E2E 测试（`.spec.ts`）**：编写或修改任何作为全局 E2E 测试的 Midscene `.spec.ts` 前，**必须先按以下顺序读取使用文档，禁止凭记忆臆造 API、fixture 名称或参数签名**：
-  1. 项目内 Midscene / E2E 文档、`playwright.config.*`、自定义 fixture 文件（如 `./fixture`）与现有 `.spec.ts` 示例。
-  2. `node_modules/@midscene/*` 中的 README 与 TypeScript 类型定义、当前环境已安装的 Midscene 相关 Skill，或官方 Midscene 文档（Playwright 集成 `https://midscenejs.com/integrate-with-playwright.html` 与 API `https://midscenejs.com/api.html`）。
-  - 文件落盘到 `<e2e_dir>/<spec_id>.spec.ts`（默认 `e2e/<spec_id>.spec.ts`），作为全局 E2E 集中测试文件；按项目 fixture 约定导入（如 `import { test, expect } from "./fixture"`，使用实际导出的 `aiTap`、`aiAssert` 等 API），在 `test.describe` / `test` 标题中标注 `[<spec_id>]` / `[<spec_id>:AC-01]`，覆盖可观察页面行为与防回归断言。
-  - 若项目尚未接入 Midscene、缺少 fixture 或文档不可读，先明确报告缺口，不擅自安装依赖或臆造调用方式。
+- **Midscene E2E 测试（`.spec.ts`）**：编写或修改任何作为全局 E2E 测试的 Midscene `.spec.ts` 前，**必须先读取 [Midscene AI E2E 规范](references/midscene-e2e.md)** 并按以下顺序核对，禁止凭记忆臆造 API、fixture 名称或参数签名：
+  1. 项目内 `playwright.config.*`、自定义 fixture 文件（如 `e2e/fixture.ts`）、`package.json`（确认 `@midscene/web` 版本与脚本）及项目 E2E 文档；**警惕假样本**——若现有 `.spec.ts` 仅导入 `./fixture` 或配置了 `@midscene/web/playwright-reporter`，但正文只用 `getByRole`/`locator`/`click`/`expect`、未调用任何 `ai*` 方法，严禁照抄其写法。
+  2. `node_modules/@midscene/*` 中的 README 与 `.d.ts` 类型定义、当前环境已安装的 Midscene 相关 Skill，或官方 v1.x 文档（索引 `https://www.midscenejs.com/zh/llms.txt`、Playwright Test 集成 `https://www.midscenejs.com/zh/integrate-with-playwright`、独立脚本 `https://www.midscenejs.com/zh/sdk/standalone`、Playwright SDK `https://www.midscenejs.com/zh/sdk/playwright`、通用 Agent API `https://www.midscenejs.com/zh/reference/`）。
+  - **编写形态与硬性约束**：文件落盘到 `<e2e_dir>/<spec_id>.spec.ts`（默认 `e2e/<spec_id>.spec.ts`），标题标注 `[<spec_id>]` / `[<spec_id>:AC-01]`。Playwright 负责导航、等待与环境准备，核心交互与视觉/行为断言必须调用 Midscene AI 方法（已接入 `PlaywrightAiFixture` 时解构 `aiTap`/`aiInput`/`aiAct`/`aiAssert`/`aiWaitFor`/`aiQuery` 或通过 `agentForPage(page)` 配合 `startObserving()` + `observer.stop()` + `observation.aiAssert()` 验收 Toast/瞬态 UI；无 fixture 或独立脚本时显式 `new PlaywrightAgent(page)` 并在 `try/finally` 中 `await agent.destroy()`）。默认面向真实应用与真实接口，不擅自用 `page.route` 模拟核心业务 API；操作后必跟显式视觉/数据断言。
+  - **核验与缺口处理**：必须同时检查代码中的 `ai*` 调用与运行后的 `midscene_run/report/` 报告（或 `agent.metrics` / `DEBUG=midscene:ai:profile:stats`）；0 模型调用判定为未执行 Midscene AI E2E。若项目尚未安装 `@midscene/web`、缺少模型配置或环境不可读，明确报告缺口，不擅自安装依赖，也不降级写成纯 DOM 选择器测试冒充。
 - **最终代码审查（`code-review`）**：有代码改动时按 **Standards** 与 **Spec** 两轴审查，优先使用两个独立上下文 subagent 并行执行（不可用时注明降级为单上下文串行），分别记录结论。
   - `提交/PR` 交付：确认基线有效、`HEAD` 对应候选提交、差异非空且覆盖全部待交付代码改动；存在未提交的代码或 `.spec.ts` 测试改动时仅做工作区预审，正式审查保持待补。
   - `工作区交付`：对 `git diff <基线>` 及相关未跟踪文件执行同等双轴审查并标注为工作区审查（若后续转为提交/PR 交付，须在最终提交上复审）。

@@ -1,6 +1,6 @@
 # 交付记录模板
 
-优先沿用项目既有的工单或 PR，或直接在回复中按需节选维护；**不强制额外新建 `docs/specs/*.spec.md` 文档**。面向全局 E2E 集中测试的独立产物是 Midscene 测试文件 `<e2e_dir>/<spec_id>.spec.ts`（默认 `e2e/<spec_id>.spec.ts`，文件名前缀与唯一英文 `spec_id` 严格一致；**编写前必须先读取 Midscene 使用文档与项目 fixture**）。自动化测试用例（含 Midscene `.spec.ts`）统一在 `test.describe` / `test` 标题中标注 `[<spec_id>:AC-01]` 或 `[<spec_id>]`。仅保留当前阶段所需部分，按实际情况省略可选字段。
+优先沿用项目既有的工单或 PR，或直接在回复中按需节选维护；**不强制额外新建 `docs/specs/*.spec.md` 文档**。面向全局 E2E 集中测试的独立产物是真 Midscene AI 测试文件 `<e2e_dir>/<spec_id>.spec.ts`（默认 `e2e/<spec_id>.spec.ts`，文件名前缀与唯一英文 `spec_id` 严格一致；**编写前必须先阅读 [Midscene AI E2E 规范](midscene-e2e.md)、Midscene 官方文档与项目配置/fixture**，确保真实调用 `ai*` 方法而非空壳 DOM 选择器）。自动化测试用例（含 Midscene `.spec.ts`）统一在 `test.describe` / `test` 标题中标注 `[<spec_id>:AC-01]` 或 `[<spec_id>]`。仅保留当前阶段所需部分，按实际情况省略可选字段。
 
 ```markdown
 # <需求标题>
@@ -23,11 +23,11 @@
 
 | 编号 | 必验 | 前置条件与操作 | 可观察预期 | 验证方式 |
 | --- | --- | --- | --- | --- |
-| AC-01 | 是 | 点击右上角“更多筛选”按钮 | 筛选面板完整可见且不被下方表格卡片遮挡 | Midscene E2E（`e2e/<spec_id>.spec.ts`，标注 `[<spec_id>:AC-01]`） |
+| AC-01 | 是 | 点击右上角“更多筛选”按钮 | 筛选面板完整可见且不被下方表格卡片遮挡 | Midscene AI E2E（`e2e/<spec_id>.spec.ts`，`aiTap` + `aiAssert`，标注 `[<spec_id>:AC-01]`） |
 
 - 确认依据：<用户指示、评审结论或需求链接>
 - 测试入口 / Seams：<已确认的自动化测试入口、Midscene `e2e/<spec_id>.spec.ts`、集中测试命令如 `npx playwright test e2e/<spec_id>.spec.ts`>
-- 实测准备（按 AC，按需）：<目标环境；账号角色与测试数据；Midscene 模型与 Playwright 运行前提；准备人与验收人；尚缺项>
+- 实测准备（按 AC，按需）：<目标环境；账号角色与测试数据；Midscene 模型环境变量与浏览器前提；是否全走真实接口（如有获批 stub 须注明）；准备人与验收人；尚缺项>
 
 ## 设计与实现计划
 
@@ -45,7 +45,7 @@
 
 | AC | 必验 | 结果 | 证据或缺口 |
 | --- | --- | --- | --- |
-| AC-01 | 是 | 未验证 | <通过 / 失败 / 阻塞 / 未验证；附单测、Midscene `.spec.ts` 或实测记录，缺口写明阻塞与补验人> |
+| AC-01 | 是 | 未验证 | <通过 / 失败 / 阻塞 / 未验证；附单测、Midscene `.spec.ts` 及 `midscene_run/report/` 真 AI 执行证据（若存在 API mock 须显式注明，0 模型调用不得记通过），缺口写明阻塞与补验人> |
 
 - 重验 / 标准变更记录（如有）：<原失败或缺证记录；标准调整的批准依据与重验范围>
 - 业务签核（如需要）：<责任人及结论>
